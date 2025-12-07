@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>E.L.F. Squad: Grammar Quality Control</title>
+    <style>
+        :root {
+            --xmas-red: #d32f2f;
+            --xmas-green: #388e3c;
+            --xmas-gold: #ffd700;
+            --snow-white: #fffafa;
+            --warm-bg: #f0e4d0;
+            --panel-bg: #fff8e7;
+        }
+
+        body {
+            font-family: 'Comic Sans MS', 'Arial', sans-serif;
+            background-color: var(--xmas-red);
+            background-image: repeating-linear-gradient(45deg, var(--xmas-red) 25%, transparent 25%, transparent 75%, var(--xmas-red) 75%, var(--xmas-red)), repeating-linear-gradient(45deg, var(--xmas-red) 25%, var(--snow-white) 25%, var(--snow-white) 75%, var(--xmas-red) 75%, var(--xmas-red));
+            background-position: 0 0, 10px 10px;
+            background-size: 20px 20px;
+            color: #333;
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            width: 100vw;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #game-container {
+            width: 95vw;
+            max-width: 900px;
+            height: 90vh;
+            background-color: var(--panel-bg);
+            border: 8px solid var(--xmas-green);
+            border-radius: 25px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.3), inset 0 0 20px rgba(255, 215, 0, 0.5);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* --- HEADER & HUD --- */
+        .hud-header {
+            display: flex;
+            justify-content: space-between;
+            padding: 15px;
+            background: var(--xmas-green);
+            color: var(--snow-white);
+            border-bottom: 3px solid var(--xmas-gold);
+            font-weight: bold;
+        }
+        #joy-meter span { color: var(--xmas-gold); text-shadow: 1px 1px 2px #000; }
+        #progress-counter { font-size: 0.9rem; opacity: 0.8; }
+
+        /* --- MAIN CONTENT AREA --- */
+        .screen-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+            overflow-y: auto;
+            background-image: url('data:image/svg+xml,%3Csvg width="20" height="20" xmlns="http://www.w3.org/2000/svg"%3E%3Cpath d="M0 0h20v20H0z" fill="%23fff8e7" fill-opacity="0.1"/%3E%3Cpath d="M10 0a1 1 0 1 1 0 2 1 1 0 0 1 0-2zM0 10a1 1 0 1 1 0 2 1 1 0 0 1 0-2z" fill="%23d32f2f" fill-opacity="0.1"/%3E%3C/svg%3E');
+        }
+
+        /* HOME SCREEN */
+        #section-home {
+            text-align: center;
+            justify-content: center;
+            align-items: center;
+        }
+        h1 { 
+            color: var(--xmas-red); 
+            text-shadow: 2px 2px 0px var(--xmas-gold); 
+            margin-bottom: 10px; font-size: 2.5rem;
+        }
+        .subtitle { color: var(--xmas-green); font-weight: bold; margin-bottom: 30px; font-size: 1.2rem;}
+
+        /* GAMEPLAY SCREEN */
+        .scenario-layout {
+            display: flex;
+            gap: 20px;
+            height: 100%;
+        }
+        .scenario-image-container {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .scenario-image {
+            max-width: 100%;
+            max-height: 50vh;
+            border-radius: 15px;
+            border: 5px solid var(--xmas-red);
+            box-shadow: 5px 5px 15px rgba(0,0,0,0.2);
+        }
+        /* Placeholder for missing images */
+        .scenario-image[src=""] {
+            display: none;
+        }
+
+        .scenario-controls {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        
+        .context-box {
+            background: var(--snow-white);
+            padding: 20px;
+            border-radius: 15px;
+            border: 3px dashed var(--xmas-green);
+            margin-bottom: 20px;
+            font-size: 1.1rem;
+            box-shadow: 3px 3px 10px rgba(0,0,0,0.1);
+        }
+        .context-highlight { color: var(--xmas-red); font-weight: bold; display: block; margin-bottom: 10px;}
+
+        .options-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        .option-btn {
+            background: linear-gradient(to bottom, #ffffff, #f0f0f0);
+            border: 3px solid var(--xmas-gold);
+            border-radius: 50px;
+            color: #333;
+            padding: 15px 25px;
+            text-align: left;
+            font-family: inherit;
+            font-weight: bold;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 4px #999;
+        }
+        .option-btn:hover {
+            background: var(--xmas-gold);
+            transform: translateY(-2px);
+        }
+        .option-btn:active {
+            transform: translateY(1px);
+            box-shadow: 0 2px #666;
+        }
+        .option-icon { margin-right: 10px; }
+
+        /* FEEDBACK MODAL */
+        #feedback-overlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+        }
+        .feedback-box {
+            background: var(--snow-white);
+            border: 5px solid; /* Color set by JS */
+            padding: 30px;
+            max-width: 500px;
+            text-align: center;
+            border-radius: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+        #feedback-title { font-size: 1.8rem; margin-bottom: 15px; }
+        #feedback-rule { font-style: italic; color: #555; margin: 20px 0; background: #f9f9f9; padding: 10px; border-radius: 10px;}
+
+        /* UTILITY CLASSES */
+        .hidden { display: none !important; }
+        .btn-festive {
+            padding: 15px 40px;
+            font-size: 1.3rem;
+            background: var(--xmas-red);
+            border: 3px solid var(--xmas-gold);
+            border-radius: 50px;
+            color: var(--snow-white);
+            text-transform: uppercase;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 5px #9b2323;
+            font-family: inherit;
+        }
+        .btn-festive:hover {
+            background: var(--xmas-green);
+            transform: translateY(-2px);
+        }
+        
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <div class="hud-header">
+        <div>E.L.F. SQUAD: GRAMMAR UNIT</div>
+        <div>
+            <span id="progress-counter">CASE 1/20</span> | 
+            CHRISTMAS CHEER: <span id="integrity-val">100%</span>
+        </div>
+    </div>
+
+    <div id="section-home" class="screen-content">
+        <h1>🎅 GRAMMAR SAVE! 🎅</h1>
+        <p class="subtitle">B1 Tense Correction Duty (20 Cases)</p>
+        <div style="max-width: 600px; margin-bottom: 30px; background: rgba(255,255,255,0.8); padding: 20px; border-radius: 15px;">
+            <p>Attention Elf! Santa's letters and reports are full of "naughty" grammar mistakes. If we don't fix them, Christmas will be chaos!</p>
+            <p style="color: var(--xmas-red); font-weight: bold;">Look at the situation and choose the sentence with the correct tense to save Christmas cheer.</p>
+        </div>
+        <button class="btn-festive" onclick="startGame()">START SHIFT 🎄</button>
+    </div>
+
+    <div id="section-game" class="screen-content hidden">
+        <div class="scenario-layout">
+            <div class="scenario-image-container">
+                <img id="current-image" src="xmas_wondering.png" alt="Elf Wondering" class="scenario-image" onerror="this.style.display='none';">
+            </div>
+            <div class="scenario-controls">
+                <div class="context-box" id="context-text">
+                    </div>
+                <div class="options-grid" id="options-container">
+                    </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="section-success" class="screen-content hidden" style="text-align: center; justify-content: center; align-items: center;">
+        <h1 style="color: var(--xmas-green);">ALL 20 CASES SOLVED!</h1>
+        <img src="xmas_success.png" alt="Success" class="scenario-image" style="max-height: 40vh; margin: 20px auto;" onerror="this.style.display='none'">
+        <p style="font-size: 1.2rem;">Incredible work, Elf! You saved Christmas grammar!</p>
+        <button class="btn-festive" onclick="location.reload()">PLAY AGAIN 🔄</button>
+    </div>
+
+     <div id="feedback-overlay">
+        <div class="feedback-box" id="feedback-box-inner">
+            <h2 id="feedback-title"></h2>
+            <p id="feedback-message" style="font-size: 1.2rem; font-weight: bold;"></p>
+            <p id="feedback-rule"></p>
+            <button class="btn-festive" id="next-btn" onclick="nextScenario()" style="font-size: 1rem; padding: 10px 30px;">CONTINUE</button>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    // --- EDUCATIONAL DATA (20 B1 ITEMS) ---
+    // MODIFIED: All 'img' properties now point to the single generic image.
+    const scenarios = [
+        {
+            id: 1, img: 'xmas_wondering.png',
+            context: "<span class='context-highlight'>SITUATION: The Living Room.</span><br>Santa was climbing down the chimney. In the middle of that action, the cat noticed him.",
+            options: [
+                { text: "Santa climbed down the chimney when the cat saw him.", correct: false, rule: "RULE: Use Past Simple for completed actions in sequence." },
+                { text: "Santa was climbing down the chimney when the cat saw him.", correct: true, rule: "CORRECT: Past Continuous for a long action interrupted by a short one." },
+                { text: "Santa has climbed down the chimney when the cat saw him.", correct: false, rule: "RULE: Do not use Present Perfect with a specific past event." }
+            ]
+        },
+        {
+            id: 2, img: 'xmas_wondering.png',
+            context: "<span class='context-highlight'>SITUATION: Christmas Morning.</span><br>Look at the plate. The cookies are gone, and only crumbs remain now. The result is visible.",
+            options: [
+                { text: "Santa ate the cookies last night.", correct: false, rule: "RULE: Possible, but Present Perfect is better for visible present results." },
+                { text: "Santa is eating the cookies.", correct: false, rule: "RULE: Use Present Continuous for actions happening right now." },
+                { text: "Santa has eaten the cookies.", correct: true, rule: "CORRECT: Present Perfect for past actions with a result in the present." }
+            ]
+        },
+        {
+            id: 3, img: 'xmas_wondering.png',
+            context: "<span class='context-highlight'>SITUATION: Elf Control Room.</span><br>The schedule shows a confirmed drop in London at 22:00 tonight. It is a fixed plan.",
+            options: [
+                { text: "Santa will fly to London at 22:00.", correct: false, rule: "RULE: 'Will' is usually for predictions or instant decisions." },
+                { text: "Santa is flying to London at 22:00.", correct: true, rule: "CORRECT: Use Present Continuous for fixed future arrangements." },
+                { text: "Santa flies to London at 22:00.", correct: false, rule: "RULE: Present Simple is for timetables, but Continuous is better for personal plans." }
+            ]
+        },
+        {
+            id: 4, img: 'xmas_wondering.png', 
+            context: "<span class='context-highlight'>SITUATION: The Toy Workshop.</span><br>The elves started making toys in November. They are still making them now.",
+            options: [
+                { text: "The elves make toys since November.", correct: false, rule: "RULE: Present Simple cannot be used with 'since' for duration." },
+                { text: "The elves have made toys since November.", correct: false, rule: "RULE: Present Perfect Simple focuses on the result, not the action itself." },
+                { text: "The elves have been making toys since November.", correct: true, rule: "CORRECT: Present Perfect Continuous for an action starting in the past and continuing now." }
+            ]
+        },
+        {
+            id: 5, img: 'xmas_wondering.png',
+            context: "<span class='context-highlight'>SITUATION: Sleigh Maintenance.</span><br>An elf is polishing the sleigh. It looks very shiny now.",
+            options: [
+                { text: "He has been polishing the sleigh.", correct: true, rule: "CORRECT: Present Perfect Continuous emphasizes the recent activity that caused the present result (shininess)." },
+                { text: "He polished the sleigh.", correct: false, rule: "RULE: Past Simple doesn't emphasize the present result." },
+                { text: "He is polishing the sleigh.", correct: false, rule: "RULE: Use only if he is still doing it right this second." }
+            ]
+        },
+        {
+            id: 6, img: 'xmas_wondering.png',
+            context: "<span class='context-highlight'>SITUATION: Reindeer Stables.</span><br>Rudolph is not here. I predict he is probably with Santa right now.",
+            options: [
+                { text: "Rudolph must be with Santa.", correct: true, rule: "CORRECT: Use 'must be' for a strong logical deduction in the present." },
+                { text: "Rudolph can be with Santa.", correct: false, rule: "RULE: 'Can be' is for theoretical possibility, not deduction." },
+                { text: "Rudolph should be with Santa.", correct: false, rule: "RULE: 'Should be' is for expectation or advice, not strong deduction." }
+            ]
+        },
+        {
+            id: 7, img: 'xmas_wondering.png',
+            context: "<span class='context-highlight'>SITUATION: The Naughty List.</span><br>This child was very naughty last year. It was not a good idea.",
+            options: [
+                { text: "He shouldn't be naughty.", correct: false, rule: "RULE: 'Shouldn't be' is for present advice." },
+                { text: "He mustn't have been naughty.", correct: false, rule: "RULE: 'Mustn't have been' is a negative deduction about the past." },
+                { text: "He shouldn't have been naughty.", correct: true, rule: "CORRECT: 'Shouldn't have + past participle' expresses regret or criticism about a past action." }
+            ]
+        },
+        {
+            id: 8, img: 'xmas_wondering.png',
+            context: "<span class='context-highlight'>SITUATION: Christmas Dinner.</span><br>We finished eating. Then, Grandma arrived.",
+            options: [
+                { text: "When Grandma arrived, we ate dinner.", correct: false, rule: "RULE: This implies the two actions happened at the same time." },
+                { text: "When Grandma arrived, we had eaten dinner.", correct: true, rule: "CORRECT: Use Past Perfect (had eaten) for an action completed *before* another past action." },
+                { text: "When Grandma arrived, we have eaten dinner.", correct: false, rule: "RULE: Do not mix Present Perfect with Past Simple." }
+            ]
+        },
+        {
+            id: 9, img: 'xmas_wondering.png',
+            context: "<span class='context-highlight'>SITUATION: Looking outside.</span><br>Look at the deep snow. It's clear that it snowed heavily last night.",
+            options: [
+                { text: "It must snow last night.", correct: false, rule: "RULE: 'Must snow' is a present deduction about a habitual action." },
+                { text: "It must have snowed last night.", correct: true, rule: "CORRECT: 'Must have + past participle' is for a strong logical deduction about the past." },
+                { text: "It might snow last night.", correct: false, rule: "RULE: 'Might' expresses weak possibility, not strong deduction." }
+            ]
+        },
+        {
+            id: 10, img: 'xmas_wondering.png',
+            context: "<span class='context-highlight'>SITUATION: Holding a wrapped present.</span><br>You make a sudden decision to open it now.",
+            options: [
+                { text: "I am opening it.", correct: false, rule: "RULE: Present Continuous is for actions in progress." },
+                { text: "I am going to open it.", correct: false, rule: "RULE: 'Going to' is for pre-made plans or intentions." },
+                { text: "I will open it.", correct: true, rule: "CORRECT: Use 'will' for spontaneous, instant decisions made at the moment of speaking." }
+            ]
+        },
+        {
+            id: 11, img: 'xmas_wondering.png',
+            context: "<span class='context-highlight'>SITUATION: Decorating the tree.</span><br>You see the star on top. Someone put it there before you arrived.",
+            options: [
+                { text: "Someone put the star on top.", correct: false, rule: "RULE: Past Simple doesn't emphasize that it happened *before* you arrived." },
+                { text: "Someone has put the star on top.", correct: true, rule: "CORRECT: Present Perfect emphasizes the visible result in the present." },
+                { text: "Someone was putting the star on top.", correct: false, rule: "RULE: Past Continuous implies the action was in progress, not finished." }
+            ]
+        },
+        {
+            id: 12, img: 'xmas_wondering.png',
+            context: "<span class='context-highlight'>SITUATION: Reading a letter to Santa.</span><br>The child promises good behavior for next year.",
+            options: [
+                { text: "I am being good next year.", correct: false, rule: "RULE: Present Continuous is for fixed arrangements, not promises." },
+                { text: "I will be good next year.", correct: true, rule: "CORRECT: Use 'will' for promises." },
+                { text: "I am going to be good next year.", correct: false, rule: "RULE: 'Going to' is for intentions, but 'will' is stronger for promises." }
+            ]
+        },
+        {
+            id: 13, img: 'xmas_wondering.png',
+            context: "<span class='context-highlight'>SITUATION: A very tired elf.</span><br>He looks exhausted because he worked for 20 hours straight.",
+            options: [
+                { text: "He is tired because he has worked hard.", correct: false, rule: "RULE: Present Perfect Simple focuses on the result (toys made), not the duration of the activity." },
+                { text: "He is tired because he has been working hard.", correct: true, rule: "CORRECT: Present Perfect Continuous emphasizes the duration and the side effect (tiredness) of a recent activity." },
+                { text: "He is tired because he works hard.", correct: false, rule: "RULE: Present Simple is for general habits." }
+            ]
+        },
+        {
+            id: 14, img: 'xmas_wondering.png',
+            context: "<span class='context-highlight'>SITUATION: Watching the weather forecast.</span><br>The forecaster is predicting snow based on satellite data.",
+            options: [
+                { text: "It is snowing tomorrow.", correct: false, rule: "RULE: Present Continuous is for personal arrangements." },
+                { text: "It will snow tomorrow.", correct: false, rule: "RULE: 'Will' is for opinion-based predictions." },
+                { text: "It is going to snow tomorrow.", correct: true, rule: "CORRECT: Use 'going to' for predictions based on present evidence (data)." }
+            ]
+        },
+        {
+            id: 15, img: 'xmas_wondering.png',
+            context: "<span class='context-highlight'>SITUATION: In the toy factory.</span><br>We are looking at toys that were made yesterday.",
+            options: [
+                { text: "The elves made these toys.", correct: false, rule: "RULE: Active voice. The focus here is on the object (the toys)." },
+                { text: "These toys were made by the elves.", correct: true, rule: "CORRECT: Past Simple Passive emphasizes the action and the object, not the doer." },
+                { text: "These toys have been made by the elves.", correct: false, rule: "RULE: Do not use Present Perfect with a specific past time reference ('yesterday')." }
+            ]
+        },
+        {
+            id: 16, img: 'xmas_wondering.png',
+            context: "<span class='context-highlight'>SITUATION: The Elf Party.</span><br>When Santa entered the room, everyone was in the middle of dancing.",
+            options: [
+                { text: "Everyone danced when Santa entered.", correct: false, rule: "RULE: Past Simple implies they started dancing *after* he entered." },
+                { text: "Everyone had danced when Santa entered.", correct: false, rule: "RULE: Past Perfect implies they finished dancing *before* he entered." },
+                { text: "Everyone was dancing when Santa entered.", correct: true, rule: "CORRECT: Past Continuous for an action already in progress interrupted by another." }
+            ]
+        },
+        {
+            id: 17, img: 'xmas_wondering.png',
+            context: "<span class='context-highlight'>SITUATION: The Workshop Rules Sign.</span><br>The sign explains a necessary rule for all elves.",
+            options: [
+                { text: "Elves should wear safety hats.", correct: false, rule: "RULE: 'Should' is for advice." },
+                { text: "Elves might wear safety hats.", correct: false, rule: "RULE: 'Might' is for possibility." },
+                { text: "Elves must wear safety hats.", correct: true, rule: "CORRECT: 'Must' is for strong obligation or rules." }
+            ]
+        },
+        {
+            id: 18, img: 'xmas_wondering.png',
+            context: "<span class='context-highlight'>SITUATION: Waiting for Santa.</span><br>The children started waiting 3 hours ago. They are still waiting.",
+            options: [
+                { text: "They are waiting for 3 hours.", correct: false, rule: "RULE: Do not use Present Continuous with 'for' duration." },
+                { text: "They wait for 3 hours.", correct: false, rule: "RULE: Present Simple is for habits." },
+                { text: "They have been waiting for 3 hours.", correct: true, rule: "CORRECT: Present Perfect Continuous for an action that started in the past and continues to the present." }
+            ]
+        },
+        {
+            id: 19, img: 'xmas_wondering.png',
+            context: "<span class='context-highlight'>SITUATION: Santa's Record Book.</span><br>He is reading about a child's life experiences up to now.",
+            options: [
+                { text: "She visited 5 countries.", correct: false, rule: "RULE: Past Simple implies a finished period of time (e.g., 'last year')." },
+                { text: "She visits 5 countries.", correct: false, rule: "RULE: Present Simple is for habits." },
+                { text: "She has visited 5 countries.", correct: true, rule: "CORRECT: Present Perfect for life experiences when the time is unspecified." }
+            ]
+        },
+        {
+            id: 20, img: 'xmas_wondering.png',
+            context: "<span class='context-highlight'>SITUATION: The North Pole Gate.</span><br>Usually, the gate is locked at 6 PM every day.",
+            options: [
+                { text: "The gate is locking at 6 PM.", correct: false, rule: "RULE: Active voice, present continuous." },
+                { text: "The gate is locked at 6 PM.", correct: true, rule: "CORRECT: Present Simple Passive for general routines or rules." },
+                { text: "The gate has been locked at 6 PM.", correct: false, rule: "RULE: Present Perfect Passive refers to a recent completion, not a routine." }
+            ]
+        }
+    ];
+
+    let currentScenarioIndex = 0;
+    let cheer = 100;
+
+    // --- GAME FUNCTIONS ---
+
+    function startGame() {
+        currentScenarioIndex = 0;
+        cheer = 100;
+        updateHUD();
+        showScreen('section-game');
+        loadScenario();
+    }
+
+    function loadScenario() {
+        const data = scenarios[currentScenarioIndex];
+        // MODIFIED: This line now ensures the generic image is loaded for every turn.
+        document.getElementById('current-image').src = 'xmas_wondering.png';
+        document.getElementById('context-text').innerHTML = data.context;
+        updateHUD(); // Update case counter
+        
+        const container = document.getElementById('options-container');
+        container.innerHTML = ''; // Clear old buttons
+
+        data.options.forEach((opt, index) => {
+            const btn = document.createElement('button');
+            btn.className = 'option-btn';
+            btn.innerHTML = `<span class="option-icon">🎁</span> ${opt.text}`;
+            btn.onclick = () => checkAnswer(opt);
+            container.appendChild(btn);
+        });
+    }
+
+    function checkAnswer(selectedOption) {
+        const overlay = document.getElementById('feedback-overlay');
+        const box = document.getElementById('feedback-box-inner');
+        const title = document.getElementById('feedback-title');
+        const message = document.getElementById('feedback-message');
+        const rule = document.getElementById('feedback-rule');
+        const nextBtn = document.getElementById('next-btn');
+
+        overlay.style.display = 'flex';
+
+        if (selectedOption.correct) {
+            box.style.borderColor = 'var(--xmas-green)';
+            title.innerText = "HO HO HO! CORRECT!";
+            title.style.color = 'var(--xmas-green)';
+            message.innerText = "That sentence is on the Nice List.";
+            rule.innerText = selectedOption.rule;
+            nextBtn.style.display = 'inline-block';
+            var audio = new Audio('audio.mp3');
+            audio.play().catch(e => console.log(e));
+        } else {
+            box.style.borderColor = 'var(--xmas-red)';
+            title.innerText = "OH NO! NAUGHTY GRAMMAR!";
+            title.style.color = 'var(--xmas-red)';
+            message.innerText = "That tense doesn't fit the situation.";
+            rule.innerText = selectedOption.rule;
+            nextBtn.style.display = 'none'; 
+            
+            cheer -= 10; // Reduced penalty for longer game
+            updateHUD();
+            if(cheer <= 0) {
+               alert("CHRISTMAS CHEER IS GONE! Try again, Elf!");
+               location.reload();
+            }
+
+            setTimeout(() => {
+                overlay.style.display = 'none';
+            }, 3500);
+        }
+    }
+
+    function nextScenario() {
+        document.getElementById('feedback-overlay').style.display = 'none';
+        currentScenarioIndex++;
+        if (currentScenarioIndex < scenarios.length) {
+            loadScenario();
+        } else {
+            showScreen('section-success');
+        }
+    }
+
+    function updateHUD() {
+        document.getElementById('progress-counter').innerText = `CASE ${currentScenarioIndex + 1}/${scenarios.length}`;
+        const meter = document.getElementById('integrity-val');
+        meter.innerText = cheer + "%";
+        if(cheer < 50) meter.style.color = 'var(--xmas-red)'; else meter.style.color = 'var(--xmas-gold)';
+    }
+
+    function showScreen(screenId) {
+        document.querySelectorAll('.screen-content').forEach(s => s.classList.add('hidden'));
+        document.getElementById(screenId).classList.remove('hidden');
+    }
+</script>
+
+</body>
+</html>
